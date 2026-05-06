@@ -1,0 +1,438 @@
+<main class="portal-shell">
+  <aside class="sidebar" aria-label="Navegacion del portal">
+    <div class="sidebar-brand">
+      <div class="brand-symbol" aria-hidden="true">IR</div>
+      <div>
+        <p>Prueba tecnica</p>
+        <strong>Portal academico</strong>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      @for (item of navigationItems; track item.id) {
+        <button
+          type="button"
+          [class.active]="activeTab() === item.id"
+          (click)="setTab(item.id)"
+        >
+          <span>{{ item.label }}</span>
+          <small>{{ item.detail }}</small>
+        </button>
+      }
+    </nav>
+
+    <section class="sidebar-summary" aria-label="Resumen rapido">
+      <span>Programa</span>
+      <strong>{{ programaActualNombre() || 'Pendiente' }}</strong>
+      <div class="mini-meter">
+        <span [style.width.%]="selectedSubjectProgress()"></span>
+      </div>
+      <small>{{ selectedSubjects().length }}/{{ maxSubjects() }} materias registradas</small>
+    </section>
+  </aside>
+
+  <section class="workspace">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Gestion academica</p>
+        <h1>Portal de estudiantes</h1>
+        <p class="header-copy">Controla tu programa, seleccion de materias y registros en linea.</p>
+      </div>
+
+      <div class="user-box">
+        <div class="avatar" aria-hidden="true">{{ session()?.nombres?.charAt(0) || 'E' }}</div>
+        <div>
+          <strong>{{ session()?.nombreCompleto || 'Estudiante' }}</strong>
+          <span>{{ session()?.correo }}</span>
+        </div>
+        <button type="button" class="ghost-button" (click)="logout()">Salir</button>
+      </div>
+    </header>
+
+    @if (feedback()) {
+      <p class="feedback" [class.ok]="feedbackOk()">{{ feedback() }}</p>
+    }
+
+    @if (isLoading()) {
+      <section class="content-card empty-state">
+        <p>Cargando informacion academica...</p>
+      </section>
+    } @else {
+      @if (activeTab() === 'resumen') {
+        <section class="overview-hero">
+          <div>
+            <p class="eyebrow">Estado actual</p>
+            <h2>{{ programaActualNombre() || 'Aun no tienes programa adherido' }}</h2>
+            <p>
+              {{ tieneProgramaAdherido()
+                ? 'Ya puedes gestionar tu seleccion de materias.'
+                : 'Elige un programa de creditos para habilitar tu registro academico.' }}
+            </p>
+          </div>
+          <button type="button" class="primary-button" (click)="setTab(tieneProgramaAdherido() ? 'materias' : 'programa')">
+            {{ tieneProgramaAdherido() ? 'Gestionar materias' : 'Elegir programa' }}
+          </button>
+        </section>
+
+        <section class="metric-grid">
+          <article class="metric-card accent-teal">
+            <span>Materias seleccionadas</span>
+            <strong>{{ selectedSubjects().length }}/{{ maxSubjects() }}</strong>
+            <div class="meter">
+              <span [style.width.%]="selectedSubjectProgress()"></span>
+            </div>
+            <small>{{ availableSubjectSlots() }} cupos disponibles</small>
+          </article>
+
+          <article class="metric-card accent-gold">
+            <span>Creditos registrados</span>
+            <strong>{{ selectedCredits() }}/{{ maxCredits() }}</strong>
+            <div class="meter">
+              <span [style.width.%]="selectedCreditProgress()"></span>
+            </div>
+            <small>Cada materia equivale a 3 creditos</small>
+          </article>
+
+          <article class="metric-card accent-ink">
+            <span>Oferta academica</span>
+            <strong>{{ ofertas().length }}</strong>
+            <small>{{ availableTeachersCount() }} profesores disponibles</small>
+          </article>
+        </section>
+
+        <section class="content-card">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Seleccion actual</p>
+              <h2>Tus materias</h2>
+            </div>
+            <button type="button" class="ghost-button" (click)="setTab('materias')">Ver oferta</button>
+          </div>
+
+          @if (selectedSubjects().length) {
+            <div class="selected-strip">
+              @for (materia of selectedSubjects(); track materia.idOfertaMateria) {
+                <article class="selected-subject">
+                  <span class="subject-initial" aria-hidden="true">{{ materia.nombreMateria.charAt(0) }}</span>
+                  <div>
+                    <strong>{{ materia.nombreMateria }}</strong>
+                    <small>Grupo {{ materia.grupo }} - {{ materia.profesor }}</small>
+                  </div>
+                </article>
+              }
+            </div>
+          } @else {
+            <p class="empty">Aun no has seleccionado materias.</p>
+          }
+        </section>
+      }
+
+      @if (activeTab() === 'programa') {
+        <section class="program-banner">
+          <div>
+            <p class="eyebrow">Programas de credito</p>
+            <h2>{{ tieneProgramaAdherido() ? 'Programa activo' : 'Elige tu programa' }}</h2>
+            <p>
+              {{ tieneProgramaAdherido()
+                ? 'Ya tienes un programa adherido. La seleccion de materias queda limitada por sus creditos.'
+                : 'Selecciona un programa para habilitar tu registro academico.' }}
+            </p>
+          </div>
+          <div class="program-pill">
+            <span>{{ programaActualNombre() || 'Sin programa' }}</span>
+            <strong>{{ maxCredits() }} creditos max.</strong>
+          </div>
+        </section>
+
+        <section class="program-grid">
+          @for (programa of programas(); track programa.idProgramaCredito) {
+            <article class="program-card" [class.current]="isProgramaActual(programa)">
+              <div class="program-card-header">
+                <span class="badge" [class.selected]="isProgramaActual(programa)">
+                  {{ isProgramaActual(programa) ? 'Programa actual' : programa.activo ? 'Disponible' : 'Inactivo' }}
+                </span>
+                <strong>{{ programa.creditosMaximos }} creditos</strong>
+              </div>
+              <h3>{{ programa.nombrePrograma }}</h3>
+              <p>{{ programa.descripcion || 'Programa disponible para estudiantes.' }}</p>
+              <div class="program-meta">
+                <span>{{ programa.creditosMaximos / 3 }} materias permitidas</span>
+                <span>3 creditos por materia</span>
+              </div>
+              <button
+                type="button"
+                class="primary-button"
+                [disabled]="
+                  tieneProgramaAdherido() ||
+                  !programa.activo ||
+                  actionLoading() === 'programa-' + programa.idProgramaCredito
+                "
+                (click)="adherirPrograma(programa)"
+              >
+                @if (actionLoading() === 'programa-' + programa.idProgramaCredito) {
+                  Guardando...
+                } @else if (isProgramaActual(programa)) {
+                  Programa actual
+                } @else if (tieneProgramaAdherido()) {
+                  Ya adherido
+                } @else {
+                  Adherirme
+                }
+              </button>
+            </article>
+          }
+        </section>
+      }
+
+      @if (activeTab() === 'materias') {
+        <section class="selection-console">
+          <div class="selection-status">
+            <p class="eyebrow">Seleccion academica</p>
+            <h2>{{ selectedSubjects().length }}/{{ maxSubjects() }} materias</h2>
+            <p>{{ selectedCredits() }}/{{ maxCredits() }} creditos registrados</p>
+            <div class="meter large">
+              <span [style.width.%]="selectedSubjectProgress()"></span>
+            </div>
+          </div>
+
+        </section>
+
+        <section class="selected-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Mi horario</p>
+              <h2>Materias seleccionadas</h2>
+            </div>
+            <span class="counter">{{ availableSubjectSlots() }} cupos libres</span>
+          </div>
+
+          <div class="selected-grid">
+            @for (materia of selectedSubjects(); track materia.idOfertaMateria) {
+              <article class="selected-card">
+                <div>
+                  <strong>{{ materia.nombreMateria }}</strong>
+                  <span>Grupo {{ materia.grupo }}</span>
+                  <small>{{ materia.profesor }}</small>
+                </div>
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    class="ghost-button"
+                    [disabled]="actionLoading() === 'companieros-' + materia.idOfertaMateria"
+                    (click)="verCompanieros(materia)"
+                  >
+                    {{ actionLoading() === 'companieros-' + materia.idOfertaMateria ? 'Consultando...' : 'Companieros' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="danger-button"
+                    [disabled]="actionLoading() === 'eliminar-' + materia.idOfertaMateria"
+                    (click)="eliminarMateria(materia)"
+                  >
+                    Retirar
+                  </button>
+                </div>
+              </article>
+            } @empty {
+              <p class="empty">Selecciona tus primeras materias desde la oferta disponible.</p>
+            }
+          </div>
+        </section>
+
+        <section class="catalog-panel">
+          <div class="catalog-toolbar">
+            <div>
+              <p class="eyebrow">Oferta academica</p>
+              <h2>Materias disponibles</h2>
+            </div>
+            <div class="catalog-controls">
+              <label class="search-field">
+                <span>Buscar materia o profesor</span>
+                <input
+                  type="search"
+                  placeholder="Buscar..."
+                  [value]="subjectSearch()"
+                  (input)="updateSubjectSearch($event)"
+                />
+              </label>
+              <label class="select-field">
+                <span>Filtro</span>
+                <select [value]="subjectFilter()" (change)="updateSubjectFilter($event)">
+                  <option value="todas">Todas</option>
+                  <option value="disponibles">Disponibles</option>
+                  <option value="seleccionadas">Seleccionadas</option>
+                  <option value="bloqueadas">Bloqueadas</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="subject-grid">
+            @for (oferta of filteredOfertas(); track oferta.idOfertaMateria) {
+              <article class="subject-card" [class.disabled]="isMateriaDisabled(oferta)">
+                <div class="subject-card-top">
+                  <span class="badge" [ngClass]="getMateriaStatusClass(oferta)">
+                    {{ getMateriaStatus(oferta) }}
+                  </span>
+                  <strong>{{ oferta.creditos }} creditos</strong>
+                </div>
+                <h3>{{ oferta.nombreMateria }}</h3>
+                <p>{{ oferta.descripcion || 'Materia del programa academico.' }}</p>
+                <div class="subject-meta">
+                  <span>Grupo {{ oferta.grupo }}</span>
+                  <span>{{ oferta.nombresProfesor }} {{ oferta.apellidosProfesor }}</span>
+                </div>
+                <small class="subject-hint">{{ getMateriaHint(oferta) }}</small>
+                <button
+                  type="button"
+                  class="primary-button"
+                  [disabled]="isMateriaDisabled(oferta) || actionLoading() === 'materia-' + oferta.idOfertaMateria"
+                  (click)="seleccionarMateria(oferta)"
+                >
+                  {{ actionLoading() === 'materia-' + oferta.idOfertaMateria ? 'Agregando...' : 'Seleccionar' }}
+                </button>
+              </article>
+            } @empty {
+              <p class="empty">No hay materias para los filtros seleccionados.</p>
+            }
+          </div>
+        </section>
+      }
+
+      @if (activeTab() === 'estudiantes') {
+        <section class="content-card">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Registros en linea</p>
+              <h2>Estudiantes registrados</h2>
+            </div>
+            <button type="button" class="ghost-button" (click)="loadPortalData()">Actualizar</button>
+          </div>
+
+          <div class="table-toolbar">
+            <span>{{ filteredEstudiantes().length }} estudiantes visibles</span>
+            <label class="search-field compact-search">
+              <span>Buscar estudiante</span>
+              <input
+                type="search"
+                placeholder="Nombre, correo o programa..."
+                [value]="studentSearch()"
+                (input)="updateStudentSearch($event)"
+              />
+            </label>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Estudiante</th>
+                  <th>Correo</th>
+                  <th>Programa</th>
+                  <th>Materias</th>
+                  <th>Registro</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (estudiante of filteredEstudiantes(); track estudiante.idEstudiante) {
+                  <tr>
+                    <td>
+                      <div class="student-cell">
+                        <span>{{ estudiante.nombres.charAt(0) }}{{ estudiante.apellidos.charAt(0) }}</span>
+                        <strong>{{ estudiante.nombres }} {{ estudiante.apellidos }}</strong>
+                      </div>
+                    </td>
+                    <td>{{ estudiante.correo }}</td>
+                    <td>
+                      <span class="table-badge">{{ estudiante.programaCredito || 'Sin programa' }}</span>
+                    </td>
+                    <td>
+                      <span class="table-badge strong">{{ estudiante.materiasSeleccionadas }}/{{ maxSubjects() }}</span>
+                    </td>
+                    <td>{{ estudiante.fechaRegistro | date: 'mediumDate' }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5">No hay estudiantes para la busqueda actual.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      @if (activeTab() === 'perfil') {
+        <section class="content-card profile-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">CRUD estudiantes</p>
+              <h2>Actualizar mi registro</h2>
+            </div>
+          </div>
+
+          <form class="profile-form" [formGroup]="profileForm" (ngSubmit)="actualizarPerfil()" novalidate>
+            <label>
+              <span>Nombres</span>
+              <input type="text" formControlName="nombres" />
+            </label>
+            <label>
+              <span>Apellidos</span>
+              <input type="text" formControlName="apellidos" />
+            </label>
+            <label>
+              <span>Numero de documento</span>
+              <input type="text" formControlName="numeroDocumento" />
+            </label>
+            <label>
+              <span>Correo</span>
+              <input type="email" formControlName="correo" />
+            </label>
+
+            <div class="form-actions">
+              <button type="submit" class="primary-button" [disabled]="actionLoading() === 'perfil'">
+                {{ actionLoading() === 'perfil' ? 'Guardando...' : 'Guardar cambios' }}
+              </button>
+              <button type="button" class="danger-button" (click)="desactivarCuenta()">
+                Desactivar registro
+              </button>
+            </div>
+          </form>
+        </section>
+      }
+    }
+  </section>
+
+  @if (companionsPanelOpen()) {
+    <button
+      type="button"
+      class="drawer-backdrop"
+      aria-label="Cerrar panel de companieros"
+      (click)="closeCompanieros()"
+    ></button>
+    <aside class="companions-drawer" aria-label="Companieros de clase">
+      <div class="drawer-header">
+        <div>
+          <p class="eyebrow">Companieros</p>
+          <h2>{{ activeClassLabel() }}</h2>
+        </div>
+        <button type="button" class="icon-button" aria-label="Cerrar" (click)="closeCompanieros()">x</button>
+      </div>
+
+      @if (companieros().length) {
+        <div class="companions-list">
+          @for (companiero of companieros(); track companiero.nombreCompaniero) {
+            <article>
+              <span>{{ companiero.nombreCompaniero.charAt(0) }}</span>
+              <strong>{{ companiero.nombreCompaniero }}</strong>
+            </article>
+          }
+        </div>
+      } @else if (actionLoading().startsWith('companieros-')) {
+        <p class="empty">Consultando compañeros...</p>
+      } @else {
+        <p class="empty">No hay compañeros registrados para esta clase.</p>
+      }
+    </aside>
+  }
+</main>

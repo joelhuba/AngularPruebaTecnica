@@ -1,0 +1,231 @@
+<main class="login-page">
+  <section class="login-panel" aria-labelledby="login-title">
+    <div class="brand-column">
+      <div class="brand-mark" aria-hidden="true">
+        <span>PT</span>
+      </div>
+
+      <div class="brand-copy">
+        <p class="eyebrow">Portal academico</p>
+        <h1 id="login-title">Bienvenido de nuevo</h1>
+        <p class="intro">
+          Accede para consultar tus materias, programas de credito y companieros
+          de clase desde un solo lugar.
+        </p>
+      </div>
+    </div>
+
+    <section class="login-card" aria-label="Autenticacion">
+      <div class="mode-switch" role="tablist" aria-label="Seleccionar accion">
+        <button
+          type="button"
+          role="tab"
+          [class.active]="authMode() === 'login'"
+          [attr.aria-selected]="authMode() === 'login'"
+          (click)="setAuthMode('login')"
+        >
+          Ingresar
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [class.active]="authMode() === 'register'"
+          [attr.aria-selected]="authMode() === 'register'"
+          (click)="setAuthMode('register')"
+        >
+          Registrarse
+        </button>
+      </div>
+
+      @if (authMode() === 'login') {
+        <form class="auth-form" [formGroup]="loginForm" (ngSubmit)="submitLogin()" novalidate>
+          <div class="card-header">
+            <p>Iniciar sesion</p>
+            <h2>Ingresa tus credenciales</h2>
+          </div>
+
+          <label class="field">
+            <span>Correo institucional</span>
+            <input
+              type="email"
+              formControlName="correo"
+              autocomplete="email"
+              placeholder="nombre@correo.com"
+              [class.invalid]="hasLoginError('correo')"
+            />
+          </label>
+
+          @if (hasLoginError('correo')) {
+            <p class="field-error">Ingresa un correo valido.</p>
+          }
+
+          <label class="field password-field">
+            <span>Contrasena</span>
+            <div class="password-control">
+              <input
+                [type]="passwordInputType()"
+                formControlName="contrasena"
+                autocomplete="current-password"
+                placeholder="Minimo 6 caracteres"
+                [class.invalid]="hasLoginError('contrasena')"
+              />
+              <button
+                type="button"
+                class="icon-button"
+                (click)="togglePasswordVisibility()"
+                [attr.aria-label]="showPassword() ? 'Ocultar contrasena' : 'Mostrar contrasena'"
+              >
+                @if (showPassword()) {
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 3.7 4.3 2.4 21.6 19.7 20.3 21 17.2 17.9C15.6 18.6 13.9 19 12 19 6.8 19 2.7 15.8 1 12c.8-1.9 2.2-3.6 4-4.8L3 3.7Zm8.6 5.1 3.6 3.6v-.4A3.2 3.2 0 0 0 12 8.8h-.4Zm.4 8.4c1.3 0 2.5-.2 3.6-.7l-1.9-1.9a3.2 3.2 0 0 1-4.3-4.3L6.5 7.4A10.6 10.6 0 0 0 3.1 12c1.5 3 4.8 5.2 8.9 5.2Zm0-12.4c5.2 0 9.3 3.2 11 7.2-.5 1.2-1.3 2.3-2.2 3.3l-1.3-1.3c.6-.6 1.1-1.3 1.4-2-1.5-3-4.8-5.2-8.9-5.2-.8 0-1.5.1-2.2.2L8.3 5.5c1.1-.4 2.4-.7 3.7-.7Z" />
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5c5.2 0 9.3 3.1 11 7-1.7 3.9-5.8 7-11 7S2.7 15.9 1 12c1.7-3.9 5.8-7 11-7Zm0 12.2c4.1 0 7.4-2.2 8.9-5.2C19.4 9 16.1 6.8 12 6.8S4.6 9 3.1 12c1.5 3 4.8 5.2 8.9 5.2Zm0-8.4a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4Zm0 1.8a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z" />
+                  </svg>
+                }
+              </button>
+            </div>
+          </label>
+
+          @if (hasLoginError('contrasena')) {
+            <p class="field-error">La contrasena debe tener al menos 6 caracteres.</p>
+          }
+
+          <button class="submit-button" type="submit" [disabled]="isLoading()">
+            @if (isLoading()) {
+              Validando...
+            } @else {
+              Entrar al portal
+            }
+          </button>
+
+          <p class="secondary-action">
+            No tienes cuenta?
+            <button type="button" class="text-button" (click)="setAuthMode('register')">
+              Registrate aqui
+            </button>
+          </p>
+        </form>
+      } @else {
+        <form
+          class="auth-form register-form"
+          [formGroup]="registerForm"
+          (ngSubmit)="submitRegister()"
+          novalidate
+        >
+          <div class="card-header">
+            <p>Crear cuenta</p>
+            <h2>Registra tus datos</h2>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>Nombres</span>
+              <input
+                type="text"
+                formControlName="nombres"
+                autocomplete="given-name"
+                placeholder="Tus nombres"
+                [class.invalid]="hasRegisterError('nombres')"
+              />
+            </label>
+
+            <label class="field">
+              <span>Apellidos</span>
+              <input
+                type="text"
+                formControlName="apellidos"
+                autocomplete="family-name"
+                placeholder="Tus apellidos"
+                [class.invalid]="hasRegisterError('apellidos')"
+              />
+            </label>
+
+            <label class="field full-width">
+              <span>Numero de documento</span>
+              <input
+                type="text"
+                formControlName="numeroDocumento"
+                autocomplete="off"
+                placeholder="Documento de identidad"
+                [class.invalid]="hasRegisterError('numeroDocumento')"
+              />
+            </label>
+
+            <label class="field full-width">
+              <span>Correo institucional</span>
+              <input
+                type="email"
+                formControlName="correo"
+                autocomplete="email"
+                placeholder="nombre@correo.com"
+                [class.invalid]="hasRegisterError('correo')"
+              />
+            </label>
+
+            <label class="field full-width password-field">
+              <span>Contrasena</span>
+              <div class="password-control">
+                <input
+                  [type]="passwordInputType()"
+                  formControlName="contrasena"
+                  autocomplete="new-password"
+                  placeholder="Minimo 6 caracteres"
+                  [class.invalid]="hasRegisterError('contrasena')"
+                />
+                <button
+                  type="button"
+                  class="icon-button"
+                  (click)="togglePasswordVisibility()"
+                  [attr.aria-label]="showPassword() ? 'Ocultar contrasena' : 'Mostrar contrasena'"
+                >
+                  @if (showPassword()) {
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3 3.7 4.3 2.4 21.6 19.7 20.3 21 17.2 17.9C15.6 18.6 13.9 19 12 19 6.8 19 2.7 15.8 1 12c.8-1.9 2.2-3.6 4-4.8L3 3.7Zm8.6 5.1 3.6 3.6v-.4A3.2 3.2 0 0 0 12 8.8h-.4Zm.4 8.4c1.3 0 2.5-.2 3.6-.7l-1.9-1.9a3.2 3.2 0 0 1-4.3-4.3L6.5 7.4A10.6 10.6 0 0 0 3.1 12c1.5 3 4.8 5.2 8.9 5.2Zm0-12.4c5.2 0 9.3 3.2 11 7.2-.5 1.2-1.3 2.3-2.2 3.3l-1.3-1.3c.6-.6 1.1-1.3 1.4-2-1.5-3-4.8-5.2-8.9-5.2-.8 0-1.5.1-2.2.2L8.3 5.5c1.1-.4 2.4-.7 3.7-.7Z" />
+                    </svg>
+                  } @else {
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 5c5.2 0 9.3 3.1 11 7-1.7 3.9-5.8 7-11 7S2.7 15.9 1 12c1.7-3.9 5.8-7 11-7Zm0 12.2c4.1 0 7.4-2.2 8.9-5.2C19.4 9 16.1 6.8 12 6.8S4.6 9 3.1 12c1.5 3 4.8 5.2 8.9 5.2Zm0-8.4a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4Zm0 1.8a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z" />
+                    </svg>
+                  }
+                </button>
+              </div>
+            </label>
+          </div>
+
+          @if (
+            hasRegisterError('nombres') ||
+            hasRegisterError('apellidos') ||
+            hasRegisterError('numeroDocumento') ||
+            hasRegisterError('correo') ||
+            hasRegisterError('contrasena')
+          ) {
+            <p class="field-error">Revisa los campos marcados antes de continuar.</p>
+          }
+
+          <button class="submit-button" type="submit" [disabled]="isLoading()">
+            @if (isLoading()) {
+              Creando cuenta...
+            } @else {
+              Crear cuenta
+            }
+          </button>
+
+          <p class="secondary-action">
+            Ya tienes cuenta?
+            <button type="button" class="text-button" (click)="setAuthMode('login')">
+              Inicia sesion
+            </button>
+          </p>
+        </form>
+      }
+
+      @if (feedback()) {
+        <p class="form-feedback" [class.success]="operationWasSuccessful()">
+          {{ feedback() }}
+        </p>
+      }
+    </section>
+  </section>
+</main>
